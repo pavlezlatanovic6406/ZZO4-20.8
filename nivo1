@@ -1,0 +1,84 @@
+Server2 šalje Serveru1 vreme poslednje izmene svog data.txt. Server1 proverava da li je njegov fajl noviji. Ako jeste, ispisuje poruku: „Server1 ima noviju verziju“. Ako nije, ispisuje „Server2 ima noviju verziju“ ili „Fajlovi su sinhronizovani“ ako je vreme isto.
+
+import socket
+import os
+from datetime import datetime
+
+
+class Server1:
+    def __init__(self):
+        self.host = "127.0.0.1"
+        self.port = 5000
+        self.file_name = "data.txt"
+
+    def get_file_time(self):
+        return os.path.getmtime(self.file_name)
+
+    def start(self):
+        server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        server_socket.bind((self.host, self.port))
+        server_socket.listen(1)
+
+        print("Server1 čeka Server2...")
+
+        connection, address = server_socket.accept()
+
+        print("Server2 je povezan.")
+
+        data = connection.recv(1024).decode()
+        server2_time = float(data)
+
+        server1_time = self.get_file_time()
+
+        print("Vreme izmene Server1:", 
+              datetime.fromtimestamp(server1_time))
+        print("Vreme izmene Server2:", 
+              datetime.fromtimestamp(server2_time))
+
+        if server1_time > server2_time:
+            print("Server1 ima noviju verziju")
+        elif server1_time < server2_time:
+            print("Server2 ima noviju verziju")
+        else:
+            print("Fajlovi su sinhronizovani")
+
+        connection.close()
+        server_socket.close()
+
+
+if __name__ == "__main__":
+    server = Server1()
+    server.start()
+
+
+
+
+import socket
+import os
+
+
+class Server2:
+    def __init__(self):
+        self.host = "127.0.0.1"
+        self.port = 5000
+        self.file_name = "data.txt"
+
+    def get_file_time(self):
+        return os.path.getmtime(self.file_name)
+
+    def send_file_time(self):
+        server2_time = self.get_file_time()
+
+        client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        client_socket.connect((self.host, self.port))
+
+        client_socket.send(str(server2_time).encode())
+
+        print("Server2 je poslao vreme poslednje izmene.")
+
+        client_socket.close()
+
+
+if __name__ == "__main__":
+    server = Server2()
+    server.send_file_time()
